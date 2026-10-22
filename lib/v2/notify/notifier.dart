@@ -68,14 +68,7 @@ class Notifier {
 
   static Future<void> poll(FavoritesStore store, SharedPreferences prefs, {bool onlyIfLive = false}) async {
     if (store.teams.isEmpty && store.matches.isEmpty) return;
-    final snaps = <int, GameSnapshot>{};
-    final raw = prefs.getString(_kSnap);
-    if (raw != null) {
-      for (final e in (jsonDecode(raw) as List)) {
-        final s = GameSnapshot.fromJson(Map<String, dynamic>.from(e));
-        snaps[s.id] = s;
-      }
-    }
+    final snaps = decodeSnapshots(prefs.getString(_kSnap));
     // Foreground: poll every minute while something is live, otherwise every 5 minutes.
     if (onlyIfLive && !snaps.values.any((s) => s.statusGroup == 3) && (_tick++ % 5 != 0)) return;
     ScoresApi.instance.langId = store.dataLang == 'ar' ? 27 : 1;
@@ -86,16 +79,31 @@ class Notifier {
         games.addAll((await ScoresApi.instance.gamesOn(d)).games);
       } catch (_) {}
     }
-    final mine = {for (final g in games.where(store.wantsNotifs)) g.id: g};
+    final r = pollStep(snaps, games, store.wantsNotifs, store.notifTypes);
+    for (final a in r.alerts) {
+      await _show(a);
+    }
+    await prefs.setString(_kSnap, jsonEncode(r.next.map((e) => e.toJson()).toList()));
+  }
+
+  static Map<int, GameSnapshot> decodeSnapshots(String? raw) => {
+        if (raw != null)
+          for (final e in (jsonDecode(raw) as List)) ...{
+            for (final s in [GameSnapshot.fromJson(Map<String, dynamic>.from(e))]) s.id: s
+          }
+      };
+
+  /// Pure core of [poll]: alerts to show and the snapshots to persist. Unit tested.
+  static ({List<MatchAlert> alerts, List<GameSnapshot> next}) pollStep(
+      Map<int, GameSnapshot> snaps, Iterable<Game> games, bool Function(Game) wants, Iterable<String> types) {
+    final mine = {for (final g in games.where(wants)) g.id: g};
+    final alerts = <MatchAlert>[];
     final next = <GameSnapshot>[];
     for (final g in mine.values) {
-      for (final a in diffGame(snaps[g.id], g)) {
-        if (!store.notifTypes.contains(a.key)) continue;
-        await _show(a);
-      }
+      alerts.addAll(diffGame(snaps[g.id], g).where((a) => types.contains(a.key)));
       next.add(GameSnapshot.of(g));
     }
-    await prefs.setString(_kSnap, jsonEncode(next.map((e) => e.toJson()).toList()));
+    return (alerts: alerts, next: next);
   }
 
   static Future<void> _show(MatchAlert a) => _plugin.show(

@@ -167,9 +167,20 @@ class Countdown extends StatefulWidget {
 
 class _CountdownState extends State<Countdown> {
   Timer? _t;
+  late final AppLifecycleListener _life;
   @override
   void initState() {
     super.initState();
+    _start();
+    // Pause ticking in background; the value is always derived from Clock.now(), so it stays correct.
+    _life = AppLifecycleListener(onResume: () {
+      if (mounted) setState(() {});
+      _start();
+    }, onHide: () => _t?.cancel());
+  }
+
+  void _start() {
+    _t?.cancel();
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -177,6 +188,7 @@ class _CountdownState extends State<Countdown> {
 
   @override
   void dispose() {
+    _life.dispose();
     _t?.cancel();
     super.dispose();
   }

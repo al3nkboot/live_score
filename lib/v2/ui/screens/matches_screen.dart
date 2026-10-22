@@ -45,6 +45,7 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
   late Future<GamesResult> _f;
   late TabController _tabs;
   Timer? _timer;
+  late final AppLifecycleListener _life;
   bool _liveOnly = false;
 
   @override
@@ -55,6 +56,16 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
     _day = _today;
     _tabs = TabController(length: _span * 2 + 1, initialIndex: _span, vsync: this)..addListener(_onTab);
     _load();
+    _startPolling();
+    // Stop polling in background; refresh immediately when back in foreground.
+    _life = AppLifecycleListener(onResume: () {
+      if (mounted) setState(_load);
+      _startPolling();
+    }, onHide: () => _timer?.cancel());
+  }
+
+  void _startPolling() {
+    _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && _day == _today) setState(_load);
     });
@@ -75,6 +86,7 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
 
   @override
   void dispose() {
+    _life.dispose();
     _timer?.cancel();
     _tabs.dispose();
     super.dispose();
