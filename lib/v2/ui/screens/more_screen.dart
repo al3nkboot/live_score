@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/scope.dart';
 import '../../notify/notifier.dart';
@@ -62,6 +63,20 @@ class MoreScreen extends StatelessWidget {
           title: Text('Mi5G Score 2.2.1'),
           subtitle: Text('Mi5G Score by Midroid5G, based on the open-source Live Score app by Rady Haggag (MIT License). '
               'Match data from the public 365scores web API. Not affiliated with 365scores or FotMob.'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.favorite_outline_rounded),
+          title: const Text('Support on PayPal (@Midroid5G) · دعم المطور'),
+          subtitle: const Text('paypal.me/Midroid5G — لدعم استمرار تطوير التطبيق مجاناً وبدون إعلانات'),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => launchUrl(Uri.parse('https://paypal.me/Midroid5G'), mode: LaunchMode.externalApplication),
+        ),
+        ListTile(
+          leading: const Icon(Icons.alternate_email_rounded),
+          title: const Text('Developer on X (@midroid5G)'),
+          subtitle: const Text('x.com/midroid5G'),
+          trailing: const Icon(Icons.open_in_new, size: 18),
+          onTap: () => launchUrl(Uri.parse('https://x.com/midroid5G'), mode: LaunchMode.externalApplication),
         ),
         ListTile(leading: const Icon(Icons.description_outlined), title: const Text('Open-source licenses'), onTap: () => showLicensePage(context: context, applicationName: 'Mi5G Score', applicationVersion: '2.2.1 (12)', applicationLegalese: 'Based on Live Score © 2026 Rady Haggag. MIT License.')),
       ]),

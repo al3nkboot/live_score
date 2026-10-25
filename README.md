@@ -2,6 +2,10 @@
 
 <img src="branding/icon-squircle-512.png" width="120" alt="Mi5G Score icon"/>
 
+[![Latest Release](https://img.shields.io/github/v/release/al3nkboot/live_score?label=Release&color=14998E)](https://github.com/al3nkboot/live_score/releases/latest)
+[![PayPal Support](https://img.shields.io/badge/PayPal-Midroid5G-00457C?logo=paypal&logoColor=white)](https://paypal.me/Midroid5G)
+[![X @midroid5G](https://img.shields.io/badge/X-%40midroid5G-000000?logo=x&logoColor=white)](https://x.com/midroid5G)
+
 Mi5G Score is an open-source Flutter football app for fast match-day browsing: live scores, today's fixtures, standings, lineups, statistics and match events, in Arabic and English.
 
 Package name: `com.midroid.mi5gscore`. Mi5G Score is a maintained fork of [Live Score](https://github.com/radyhaggag/live_score) by **Rady Haggag**, used under the MIT License (see [LICENSE](LICENSE)). Version 2.2.0 changed the name and package from Live Score, so it installs as a separate app.
@@ -93,6 +97,14 @@ Here are some previews of **Mi5G Score** after the latest update:
 ## 📥 Download
 
 Get the signed APK from [GitHub Releases](https://github.com/al3nkboot/live_score/releases/latest).
+
+## 💙 Support Development / دعم استمرارية تطوير التطبيق
+
+If you enjoy **Mi5G Score**, you can support the developer **Ahmed ALASAD (`@midroid5G`)** to help keep the app free and ad-free:
+إذا أعجبك التطبيق واستفدت منه، يمكنك دعم المطور **أحمد الأسد (`@midroid5G`)** للمساهمة في استمرار تطوير التطبيق وتحديثه مجاناً وبدون إعلانات:
+
+- **PayPal:** [**paypal.me/Midroid5G**](https://paypal.me/Midroid5G) (`@Midroid5G`)
+- **X (Twitter):** [**@midroid5G**](https://x.com/midroid5G)
 
 ## Screenshots
 
