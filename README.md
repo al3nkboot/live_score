@@ -100,8 +100,8 @@ Get the signed APK from [GitHub Releases](https://github.com/al3nkboot/live_scor
 
 ## 💙 Support Development / دعم استمرارية تطوير التطبيق
 
-If you enjoy **Mi5G Score**, you can support the developer **Ahmed ALASAD (`@midroid5G`)** to help keep the app free and ad-free:
-إذا أعجبك التطبيق واستفدت منه، يمكنك دعم المطور **أحمد الأسد (`@midroid5G`)** للمساهمة في استمرار تطوير التطبيق وتحديثه مجاناً وبدون إعلانات:
+If you enjoy **Mi5G Score**, you can support the developer **`@midroid5G`** to help keep the app free and ad-free:
+إذا أعجبك التطبيق واستفدت منه، يمكنك دعم المطور **`@midroid5G`** للمساهمة في استمرار تطوير التطبيق وتحديثه مجاناً وبدون إعلانات:
 
 - **PayPal:** [**paypal.me/Midroid5G**](https://paypal.me/Midroid5G) (`@Midroid5G`)
 - **X (Twitter):** [**@midroid5G**](https://x.com/midroid5G)
