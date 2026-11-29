@@ -8,21 +8,26 @@ Map<String, dynamic> fixture(String name) => jsonDecode(File('test/fixtures/$nam
 
 /// API backed by recorded real 365scores responses.
 ScoresApi fixtureApi() => ScoresApi(fetcher: (path, q) async {
-      final f = switch (path) {
-        '/games/allscores/' => q['startDate'] == '12/10/2026' ? 'games_oct12.json' : 'games.json',
-        '/game/' => switch (q['gameId']) { 4750836 => 'game_sched.json', 4817270 => 'game_nassr.json', _ => 'game.json' },
-        '/game/stats/' => 'stats.json',
-        '/games/h2h/' => q['gameId'] == 4750836 ? 'h2h_sched.json' : 'h2h.json',
-        '/standings/' => q['competitions'] == 11 ? (q['type'] == 2 ? 'standings_laliga_home.json' : 'standings_laliga.json') : 'standings.json',
-        '/games/results/' => 'team_results.json',
-        '/games/fixtures/' => 'team_fixtures.json',
-        '/squads/' => 'squad.json',
-        '/competitors/' => 'competitor.json',
-        '/athletes/' => 'athlete.json',
-        '/search/' => 'search.json',
-        '/news/' => 'news.json',
-        _ => throw Exception('no fixture for $path'),
-      };
+      final String f;
+      if (path.contains('playbyplay/getcomments')) {
+        f = 'playbyplay.json';
+      } else {
+        f = switch (path) {
+          '/games/allscores/' => q['startDate'] == '12/10/2026' ? 'games_oct12.json' : 'games.json',
+          '/game/' => switch (q['gameId']) { 4750836 => 'game_sched.json', 4817270 => 'game_nassr.json', _ => 'game.json' },
+          '/game/stats/' => 'stats.json',
+          '/games/h2h/' => q['gameId'] == 4750836 ? 'h2h_sched.json' : 'h2h.json',
+          '/standings/' => q['competitions'] == 11 ? (q['type'] == 2 ? 'standings_laliga_home.json' : 'standings_laliga.json') : 'standings.json',
+          '/games/results/' => 'team_results.json',
+          '/games/fixtures/' => 'team_fixtures.json',
+          '/squads/' => 'squad.json',
+          '/competitors/' => 'competitor.json',
+          '/athletes/' => 'athlete.json',
+          '/search/' => 'search.json',
+          '/news/' => 'news.json',
+          _ => throw Exception('no fixture for $path'),
+        };
+      }
       return fixture(f);
     });
 

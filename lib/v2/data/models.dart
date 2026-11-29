@@ -1,6 +1,7 @@
 // Lightweight models for the public 365scores web API.
 // ignore_for_file: public_member_api_docs
 
+import 'dart:collection';
 double? _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v');
 int _i(dynamic v, [int def = 0]) => v is num ? v.toInt() : int.tryParse('$v') ?? def;
 List<Map<String, dynamic>> _l(dynamic v) =>
@@ -91,6 +92,27 @@ class Game {
     this.redAway,
     this.hasTv = false,
   });
+  static const Object _unset = Object();
+  Game copyWith({Object? redHome = _unset, Object? redAway = _unset}) => Game(
+        id: id,
+        competitionId: competitionId,
+        competitionName: competitionName,
+        startTime: startTime,
+        statusGroup: statusGroup,
+        statusText: statusText,
+        shortStatus: shortStatus,
+        gameTime: gameTime,
+        gameTimeDisplay: gameTimeDisplay,
+        home: home,
+        away: away,
+        seasonNum: seasonNum,
+        stageNum: stageNum,
+        roundName: roundName,
+        roundNum: roundNum,
+        redHome: redHome == _unset ? this.redHome : redHome as int?,
+        redAway: redAway == _unset ? this.redAway : redAway as int?,
+        hasTv: hasTv,
+      );
   factory Game.fromJson(Map<String, dynamic> j) {
     final h = Map<String, dynamic>.from(j['homeCompetitor'] ?? {});
     final a = Map<String, dynamic>.from(j['awayCompetitor'] ?? {});
@@ -178,7 +200,8 @@ class LineupPlayer {
   final double? fieldSide;
   final int line;
   final Map<String, String> stats;
-  const LineupPlayer({required this.memberId, required this.athleteId, required this.name, required this.shortName, required this.number, required this.starting, this.position = '', this.rating, this.topRated = false, this.fieldLine, this.fieldSide, this.line = 0, this.stats = const {}});
+  final String? heatMap;
+  const LineupPlayer({required this.memberId, required this.athleteId, required this.name, required this.shortName, required this.number, required this.starting, this.position = '', this.rating, this.topRated = false, this.fieldLine, this.fieldSide, this.line = 0, this.stats = const {}, this.heatMap});
 }
 
 class TeamLineup {
@@ -212,6 +235,47 @@ class StatLine {
   const StatLine({required this.id, required this.name, required this.category, required this.home, required this.away, required this.homeShare});
 }
 
+class MatchVideo {
+  final String url;
+  final String source;
+  final bool isEmbedded;
+  const MatchVideo({required this.url, this.source = '', this.isEmbedded = false});
+  factory MatchVideo.fromJson(Map<String, dynamic> j) => MatchVideo(
+        url: '${j['url'] ?? ''}',
+        source: '${j['source'] ?? ''}',
+        isEmbedded: j['isEmbedded'] == true,
+      );
+}
+
+/// A single play-by-play commentary message from the public feed.
+class CommentaryMessage {
+  final int id;
+  final String timeline;
+  final String secondaryText;
+  final String comment;
+  final String title;
+  final String typeName;
+  final bool isMajor;
+  final String period;
+  const CommentaryMessage({required this.id, this.timeline = '', this.secondaryText = '', this.comment = '', this.title = '', this.typeName = '', this.isMajor = false, this.period = ''});
+  factory CommentaryMessage.fromJson(Map<String, dynamic> j) => CommentaryMessage(
+        id: _i(j['Id']),
+        timeline: '${j['Timeline'] ?? ''}',
+        secondaryText: '${j['TimeLineSecondaryText'] ?? ''}',
+        comment: '${j['Comment'] ?? ''}',
+        title: '${j['Title'] ?? ''}',
+        typeName: '${j['TypeName'] ?? ''}',
+        isMajor: j['IsMajor'] == true,
+        period: '${j['Period'] ?? ''}',
+      );
+  String get text => comment.isNotEmpty ? comment : title;
+  String get minute {
+    if (timeline.isEmpty) return '';
+    if (secondaryText.isEmpty) return "$timeline'";
+    return '$timeline$secondaryText';
+  }
+}
+
 class MatchDetails {
   final Game game;
   final List<MatchEvent> events;
@@ -227,10 +291,34 @@ class MatchDetails {
   final Prediction? prediction;
   final List<Injury> injuries;
   final String lineupStatus;
-  const MatchDetails({required this.game, required this.events, required this.members, this.homeLineup, this.awayLineup, this.venue = '', this.referee, this.hasStandings = false, this.stages = const [], this.capacity, this.tvNetworks = const [], this.prediction, this.injuries = const [], this.lineupStatus = ''});
+  final MatchVideo? video;
+  final bool hasVideo;
+  final String? playByPlayFeedUrl;
+  final String? playByPlayPreviewFeedUrl;
+  const MatchDetails({required this.game, required this.events, required this.members, this.homeLineup, this.awayLineup, this.venue = '', this.referee, this.hasStandings = false, this.stages = const [], this.capacity, this.tvNetworks = const [], this.prediction, this.injuries = const [], this.lineupStatus = '', this.video, this.hasVideo = false, this.playByPlayFeedUrl, this.playByPlayPreviewFeedUrl});
 
   factory MatchDetails.fromJson(Map<String, dynamic> root) {
     final g = Map<String, dynamic>.from(root['game'] ?? {});
+    final hc = Map<String, dynamic>.from(g['homeCompetitor'] ?? {});
+    final ac = Map<String, dynamic>.from(g['awayCompetitor'] ?? {});
+    final homeId = _i(hc['id']);
+    final awayId = _i(ac['id']);
+    var homeRed = 0, awayRed = 0;
+    for (final e in _l(g['events'])) {
+      final t = e['eventType'];
+      if (t is Map && _i(t['id']) == 3) {
+        final cid = _i(e['competitorId']);
+        if (cid == homeId) {
+          homeRed++;
+        } else if (cid == awayId) {
+          awayRed++;
+        }
+      }
+    }
+    final gameWithReds = Game.fromJson(g).copyWith(
+      redHome: homeRed > 0 ? homeRed : null,
+      redAway: awayRed > 0 ? awayRed : null,
+    );
     final members = <int, Member>{};
     for (final m in _l(g['members'])) {
       members[_i(m['id'])] = Member(_i(m['id']), _i(m['athleteId']), _i(m['competitorId']), '${m['name'] ?? ''}', '${m['shortName'] ?? m['name'] ?? ''}', _i(m['jerseyNumber'], -1));
@@ -263,6 +351,7 @@ class MatchDetails {
           fieldSide: yard == null ? null : _d(yard['fieldSide']),
           line: yard == null ? 0 : _i(yard['line']),
           stats: st,
+          heatMap: p['heatMap'] == null ? null : '${p['heatMap']}',
         ));
       }
       for (final p in _l(l['members'])) {
@@ -282,8 +371,15 @@ class MatchDetails {
     final al = lu(g['awayCompetitor'] as Map?);
     final officials = _l(g['officials']);
     final venue = g['venue'] is Map ? '${g['venue']['name'] ?? ''}' : '';
+    final videoRaw = g['video'];
+    final video = videoRaw is Map ? MatchVideo.fromJson(Map<String, dynamic>.from(videoRaw)) : null;
+    final hasVideo = g['hasVideo'] == true || (video != null && (video.url.isNotEmpty));
+    final pbpRaw = g['playByPlay'];
+    final pbp = pbpRaw is Map ? Map<String, dynamic>.from(pbpRaw) : null;
+    final feedUrl = pbp == null ? null : (pbp['feedURL'] == null ? null : '${pbp['feedURL']}');
+    final previewUrl = pbp == null ? null : (pbp['previewFeedUrl'] == null ? null : '${pbp['previewFeedUrl']}');
     return MatchDetails(
-      game: Game.fromJson(g),
+      game: gameWithReds,
       events: _l(g['events']).map(MatchEvent.fromJson).toList()..sort((a, b) => a.order.compareTo(b.order)),
       members: members,
       homeLineup: hl,
@@ -297,6 +393,10 @@ class MatchDetails {
       referee: officials.isEmpty ? null : '${officials.first['name'] ?? ''}',
       hasStandings: g['hasStandings'] == true,
       stages: _l(g['stages']),
+      video: (video != null && video.url.isNotEmpty) ? video : null,
+      hasVideo: hasVideo,
+      playByPlayFeedUrl: (feedUrl != null && feedUrl.isNotEmpty) ? feedUrl : null,
+      playByPlayPreviewFeedUrl: (previewUrl != null && previewUrl.isNotEmpty) ? previewUrl : null,
     );
   }
   String playerName(int? memberId) => memberId == null ? '' : (members[memberId]?.shortName ?? '');
@@ -429,6 +529,123 @@ class StatGroup {
   const StatGroup(this.title, this.stats);
 }
 
+class CareerStatValue {
+  final int columnNum;
+  final String value;
+  const CareerStatValue({required this.columnNum, required this.value});
+  factory CareerStatValue.fromJson(Map<String, dynamic> j) => CareerStatValue(
+        columnNum: _i(j['columnNum']),
+        value: '${j['value'] ?? ''}',
+      );
+}
+
+class CareerStatColumn {
+  final int num;
+  final String name;
+  final String shortName;
+  final int order;
+  const CareerStatColumn({required this.num, required this.name, this.shortName = '', this.order = 0});
+  factory CareerStatColumn.fromJson(Map<String, dynamic> j) => CareerStatColumn(
+        num: _i(j['num']),
+        name: '${j['name'] ?? ''}',
+        shortName: '${j['shortName'] ?? j['name'] ?? ''}',
+        order: _i(j['order']),
+      );
+}
+
+class CareerStatSummary {
+  final String title;
+  final List<CareerStatValue> values;
+  const CareerStatSummary({required this.title, this.values = const []});
+  factory CareerStatSummary.fromJson(Map<String, dynamic> j) => CareerStatSummary(
+        title: '${j['title'] ?? ''}',
+        values: _l(j['values']).map(CareerStatValue.fromJson).toList(),
+      );
+}
+
+class CareerStatRow {
+  final int entityId;
+  final String title;
+  final int num;
+  final List<CareerStatValue> values;
+  const CareerStatRow({required this.entityId, required this.title, this.num = 0, this.values = const []});
+  factory CareerStatRow.fromJson(Map<String, dynamic> j) => CareerStatRow(
+        entityId: _i(j['entityId']),
+        title: '${j['title'] ?? ''}',
+        num: _i(j['num']),
+        values: _l(j['values']).map(CareerStatValue.fromJson).toList(),
+      );
+}
+
+class CareerStatTable {
+  final bool showColumnIcons;
+  final String rowEntityType;
+  final List<CareerStatColumn> columns;
+  final List<CareerStatRow> rows;
+  final List<CareerStatSummary> summary;
+  const CareerStatTable({this.showColumnIcons = false, this.rowEntityType = '', this.columns = const [], this.rows = const [], this.summary = const []});
+  factory CareerStatTable.fromJson(Map<String, dynamic> j) => CareerStatTable(
+        showColumnIcons: j['showColumnIcons'] == true,
+        rowEntityType: '${j['rowEntityType'] ?? ''}',
+        columns: _l(j['columns']).map(CareerStatColumn.fromJson).toList(),
+        rows: _l(j['rows']).map(CareerStatRow.fromJson).toList(),
+        summary: _l(j['summary']).map(CareerStatSummary.fromJson).toList(),
+      );
+}
+
+class CareerStatCategory {
+  final int id;
+  final String name;
+  final int competitorId;
+  const CareerStatCategory({required this.id, this.name = '', this.competitorId = 0});
+  factory CareerStatCategory.fromJson(Map<String, dynamic> j) => CareerStatCategory(
+        id: _i(j['id']),
+        name: '${j['name'] ?? ''}',
+        competitorId: _i(j['competitorId']),
+      );
+}
+
+class CareerSeason {
+  final String key;
+  final String name;
+  final String shortName;
+  final List<CareerStatCategory> categories;
+  final List<CareerStatTable> tables;
+  final List<Map<String, dynamic>> legend;
+  const CareerSeason({required this.key, required this.name, this.shortName = '', this.categories = const [], this.tables = const [], this.legend = const []});
+  factory CareerSeason.fromJson(Map<String, dynamic> j) {
+    final stats = j['stats'] is Map ? Map<String, dynamic>.from(j['stats']) : <String, dynamic>{};
+    return CareerSeason(
+      key: '${j['key'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      shortName: '${j['shortName'] ?? ''}',
+      categories: _l(stats['categories']).map(CareerStatCategory.fromJson).toList(),
+      tables: _l(stats['tables']).map(CareerStatTable.fromJson).toList(),
+      legend: _l(stats['legend']),
+    );
+  }
+  bool get hasData => tables.any((t) => t.rows.isNotEmpty || t.summary.isNotEmpty);
+}
+
+/// A list of seasons; also exposes [seasons] for callers expecting an object.
+class CareerStats extends ListBase<CareerSeason> {
+  final List<CareerSeason> _seasons;
+  CareerStats(this._seasons);
+  factory CareerStats.fromJson(Map<String, dynamic> j) =>
+      CareerStats(_l(j['seasons']).map(CareerSeason.fromJson).toList());
+  factory CareerStats.fromList(List<CareerSeason> seasons) => CareerStats(seasons);
+  @override
+  int get length => _seasons.length;
+  @override
+  set length(int newLength) => _seasons.length = newLength;
+  @override
+  CareerSeason operator [](int index) => _seasons[index];
+  @override
+  void operator []=(int index, CareerSeason value) => _seasons[index] = value;
+  List<CareerSeason> get seasons => _seasons;
+  bool get hasData => _seasons.any((s) => s.hasData);
+}
+
 class Athlete {
   final int id;
   final String name;
@@ -441,7 +658,8 @@ class Athlete {
   final String clubName;
   final List<MapEntry<String, String>> details;
   final List<StatGroup> seasonStats;
-  const Athlete({required this.id, required this.name, this.position = '', this.age = 0, this.number, this.nationality = '', this.bio = '', this.clubId, this.clubName = '', this.details = const [], this.seasonStats = const []});
+  final CareerStats? careerStats;
+  const Athlete({required this.id, required this.name, this.position = '', this.age = 0, this.number, this.nationality = '', this.bio = '', this.clubId, this.clubName = '', this.details = const [], this.seasonStats = const [], this.careerStats});
 }
 
 Athlete? parseAthlete(Map<String, dynamic> root) {
@@ -464,6 +682,7 @@ Athlete? parseAthlete(Map<String, dynamic> root) {
         .map((h) => StatGroup('${h['name'] ?? ''}', _l(h['stats']).map((s) => MapEntry('${s['name'] ?? ''}', '${s['value'] ?? ''}')).toList()))
         .where((g) => g.stats.isNotEmpty)
         .toList(),
+    careerStats: a['careerStats'] is Map ? CareerStats.fromJson(Map<String, dynamic>.from(a['careerStats'])) : null,
   );
 }
 

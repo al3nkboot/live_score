@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
 import '../../data/models.dart';
+import 'common.dart';
 
 /// Rating chip coloured by value (original colour scale).
 class RatingBadge extends StatelessWidget {
@@ -36,8 +37,10 @@ class PitchView extends StatelessWidget {
   final String homeName;
   final String awayName;
   final Set<int> subbedOff;
+  final Set<int> yellowCards;
+  final Set<int> redCards;
   final void Function(LineupPlayer) onTap;
-  const PitchView({super.key, required this.home, required this.away, required this.homeName, required this.awayName, this.subbedOff = const {}, required this.onTap});
+  const PitchView({super.key, required this.home, required this.away, required this.homeName, required this.awayName, this.subbedOff = const {}, this.yellowCards = const {}, this.redCards = const {}, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +60,7 @@ class PitchView extends StatelessWidget {
                 left: x * w - 36,
                 top: y * h - 24,
                 width: 72,
-                child: _PlayerDot(p, top ? AppPalette.accent : const Color(0xFF6EA8FE), subbedOff.contains(p.memberId), () => onTap(p)),
+                child: _PlayerDot(p, top ? AppPalette.accent : const Color(0xFF6EA8FE), subbedOff.contains(p.memberId), yellowCards.contains(p.memberId), redCards.contains(p.memberId), () => onTap(p)),
               ));
             }
           }
@@ -81,8 +84,10 @@ class _PlayerDot extends StatelessWidget {
   final LineupPlayer p;
   final Color color;
   final bool off;
+  final bool yellow;
+  final bool red;
   final VoidCallback onTap;
-  const _PlayerDot(this.p, this.color, this.off, this.onTap);
+  const _PlayerDot(this.p, this.color, this.off, this.yellow, this.red, this.onTap);
   @override
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
@@ -98,12 +103,20 @@ class _PlayerDot extends StatelessWidget {
                   width: 30,
                   height: 30,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
-                  child: Text(p.number >= 0 ? '${p.number}' : '', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 12)),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 1.8)),
+                  clipBehavior: Clip.antiAlias,
+                  child: Logo.player(p.athleteId, p.name, size: 30),
                 ),
               ),
+              if (p.number >= 0) Positioned(right: -2, bottom: -2, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)),
+                child: Text('${p.number}', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w800, fontSize: 9)),
+              )),
               if (p.rating != null) Positioned(right: -8, top: -4, child: RatingBadge(p.rating!, top: p.topRated, small: true)),
-              if (off) const Positioned(left: -4, bottom: -2, child: Icon(Icons.south_rounded, size: 14, color: AppPalette.live)),
+              if (yellow) Positioned(left: -2, bottom: -2, child: Container(width: 9, height: 13, decoration: BoxDecoration(color: const Color(0xFFFFC53D), borderRadius: BorderRadius.circular(2), border: Border.all(color: Colors.white, width: 1)))),
+              if (red) Positioned(left: yellow ? 8 : -2, bottom: -2, child: Container(width: 9, height: 13, decoration: BoxDecoration(color: AppPalette.live, borderRadius: BorderRadius.circular(2), border: Border.all(color: Colors.white, width: 1)))),
+              if (off) const Positioned(left: -4, top: -2, child: Icon(Icons.south_rounded, size: 14, color: AppPalette.live)),
             ]),
           ),
           const SizedBox(height: 2),

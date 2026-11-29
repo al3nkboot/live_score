@@ -60,6 +60,15 @@ class ScoresApi {
 
   Future<MatchDetails> game(int id) async => MatchDetails.fromJson(await get('/game/', {'gameId': id}, ttl: const Duration(seconds: 15)));
 
+  /// Fetches the public play-by-play feed pointed to by [feedUrl].
+  /// Does not require auth; [feedUrl] is an absolute URL.
+  Future<List<CommentaryMessage>> commentary(String feedUrl) async {
+    final data = await _fetch(feedUrl, const {});
+    final msgs = data['Messages'];
+    if (msgs is! List) return [];
+    return msgs.whereType<Map>().map((e) => CommentaryMessage.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+
   Future<Map<String, dynamic>> gameStatsRaw(int id) => get('/game/stats/', {'games': id});
 
   /// Head-to-head games (from /games/h2h/).

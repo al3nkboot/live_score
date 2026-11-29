@@ -28,7 +28,8 @@ class _Data {
   final List<StatLine> stats;
   final List<StandingsTable> table;
   final List<Game> h2h;
-  _Data(this.d, this.stats, this.table, this.h2h);
+  final List<CommentaryMessage> commentary;
+  _Data(this.d, this.stats, this.table, this.h2h, this.commentary);
 }
 
 class _MatchScreenState extends State<MatchScreen> {
@@ -45,10 +46,12 @@ class _MatchScreenState extends State<MatchScreen> {
     final api = ScoresApi.instance;
     final d = await api.game(widget.gameId);
     final started = !d.game.isScheduled;
+    final feedUrl = d.playByPlayFeedUrl;
     final results = await Future.wait<Object>([
       (started ? api.gameStatsRaw(widget.gameId).then((r) => parseStats(r, d.game.home.id, d.game.away.id)) : Future.value(<StatLine>[])).catchError((_) => <StatLine>[]),
       (d.hasStandings ? api.standings(d.game.competitionId) : Future.value(<StandingsTable>[])).catchError((_) => <StandingsTable>[]),
       api.h2h(widget.gameId).catchError((_) => <Game>[]),
+      (feedUrl != null && feedUrl.isNotEmpty ? api.commentary(feedUrl).catchError((_) => <CommentaryMessage>[]) : Future.value(<CommentaryMessage>[])),
     ]);
     _t?.cancel();
     if (d.game.isLive) {
@@ -56,7 +59,7 @@ class _MatchScreenState extends State<MatchScreen> {
         if (mounted) setState(() => _f = _load());
       });
     }
-    return _Data(d, results[0] as List<StatLine>, results[1] as List<StandingsTable>, results[2] as List<Game>);
+    return _Data(d, results[0] as List<StatLine>, results[1] as List<StandingsTable>, results[2] as List<Game>, results[3] as List<CommentaryMessage>);
   }
 
   @override
@@ -93,6 +96,7 @@ class _MatchScreenState extends State<MatchScreen> {
           if (data.table.isNotEmpty)
             ('Table', StandingsView(competitionId: d.game.competitionId, initial: data.table, highlight: {d.game.home.id, d.game.away.id})),
           if (data.h2h.isNotEmpty) ('H2H', _H2H(data.h2h, d.game)),
+          if (data.commentary.isNotEmpty) ('Commentary', _Commentary(data.commentary)),
         ];
         return DefaultTabController(
           length: tabs.length,
@@ -228,6 +232,9 @@ class _Header extends StatelessWidget {
               Text('${details!.playerName(e.playerId)} ${e.timeDisplay}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: s.secondary)),
           ]),
         );
+    Widget redMarker(int? n) => (n ?? 0) > 0
+        ? Container(width: 8, height: 12, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(color: AppPalette.live, borderRadius: BorderRadius.circular(1.5)))
+        : const SizedBox.shrink();
     final sub = TextStyle(fontSize: 15, color: fg.withValues(alpha: .9), fontWeight: FontWeight.w400);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 14),
@@ -238,7 +245,11 @@ class _Header extends StatelessWidget {
             width: 130,
             child: Column(children: [
               const SizedBox(height: 6),
-              Text(g.hasScore ? g.scoreText : hhmm(g.startTime), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w400, height: 1.1, fontFeatures: tabular)),
+              Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+                redMarker(g.redHome),
+                Text(g.hasScore ? g.scoreText : hhmm(g.startTime), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w400, height: 1.1, fontFeatures: tabular)),
+                redMarker(g.redAway),
+              ]),
               const SizedBox(height: 12),
               if (g.isScheduled)
                 Countdown(g.startTime, style: sub)
@@ -267,6 +278,8 @@ class _Overview extends StatelessWidget {
     final ev = d.events.where((e) => e.isGoal || e.isYellow || e.isRed || e.isSub).toList();
     final ht = d.stages.where((s) => s['shortName'] == 'HT').firstOrNull;
     return ListView(padding: const EdgeInsets.only(bottom: 24, top: 12), children: [
+      if (d.video != null && (d.video!.url.isNotEmpty)) HighlightsCard(d),
+      TopRatedCard(d),
       if (!d.game.isScheduled)
         SectionCard(children: [
           if (ev.isEmpty) const EmptyNote('No events yet', icon: Icons.timeline),
@@ -280,6 +293,66 @@ class _Overview extends StatelessWidget {
       if (d.prediction != null || d.game.isScheduled) PollCard(d),
       if (d.venue.isNotEmpty) VenueCard(d),
       InfoCard(d),
+    ]);
+  }
+}
+
+/// Highlights video entry point (source-backed: only when a video URL exists).
+class HighlightsCard extends StatelessWidget {
+  final MatchDetails d;
+  const HighlightsCard(this.d, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final v = d.video;
+    if (v == null || v.url.isEmpty) return const SizedBox.shrink();
+    final s = Surfaces.of(context);
+    return SectionCard(children: [
+      ListTile(
+        leading: const Icon(Icons.play_circle_fill_rounded, size: 32, color: AppPalette.accent),
+        title: const Text('Highlights', style: TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: v.source.isNotEmpty ? Text(v.source, style: TextStyle(color: s.secondary)) : null,
+        trailing: const Icon(Icons.open_in_new_rounded),
+        onTap: () async {
+          final uri = Uri.tryParse(v.url);
+          if (uri == null) return;
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        },
+      ),
+    ]);
+  }
+}
+
+/// Top-rated player across both teams (derived from parsed lineup ratings).
+/// Not an official "Player of the Match" award; the API provides no such field.
+class TopRatedCard extends StatelessWidget {
+  final MatchDetails d;
+  const TopRatedCard(this.d, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final all = <(LineupPlayer, Team)>[
+      for (final p in d.homeLineup?.players ?? <LineupPlayer>[]) if (p.rating != null) (p, d.game.home),
+      for (final p in d.awayLineup?.players ?? <LineupPlayer>[]) if (p.rating != null) (p, d.game.away),
+    ];
+    if (all.isEmpty) return const SizedBox.shrink();
+    all.sort((a, b) => b.$1.rating!.compareTo(a.$1.rating!));
+    final (p, team) = all.first;
+    final store = AppScope.of(context);
+    final label = store.dataLang == 'ar' ? 'أعلى تقييم' : 'Top rated';
+    final s = Surfaces.of(context);
+    void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(athleteId: p.athleteId, name: p.name, heatMap: p.heatMap)));
+    return SectionCard(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+      ),
+      ListTile(
+        onTap: open,
+        leading: Logo.player(p.athleteId, p.name, size: 36),
+        title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Row(children: [Logo.team(team, size: 14), const SizedBox(width: 6), Flexible(child: Text('${team.display} · ${p.position}', overflow: TextOverflow.ellipsis, style: TextStyle(color: s.secondary)))]),
+        trailing: RatingBadge(p.rating!),
+      ),
     ]);
   }
 }
@@ -459,6 +532,7 @@ class _EventRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final home = e.teamId == d.game.home.id;
     final t = Theme.of(context);
+    final aid = e.playerId == null ? 0 : (d.members[e.playerId]?.athleteId ?? 0);
     Widget icon;
     final main = d.playerName(e.playerId);
     String? sub;
@@ -477,11 +551,12 @@ class _EventRow extends StatelessWidget {
       if (sub != null) Text(sub, style: TextStyle(fontSize: 12, color: t.hintColor)),
     ]);
     final minute = SizedBox(width: 48, child: Text(e.timeDisplay, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)));
+    final photo = Logo.player(aid, main, size: 26);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(children: home
-          ? [minute, icon, const SizedBox(width: 10), Expanded(child: text)]
-          : [Expanded(child: text), const SizedBox(width: 10), icon, minute]),
+          ? [minute, icon, const SizedBox(width: 6), photo, const SizedBox(width: 8), Expanded(child: text)]
+          : [Expanded(child: text), const SizedBox(width: 8), photo, const SizedBox(width: 6), icon, minute]),
     );
   }
 }
@@ -548,8 +623,14 @@ class _Lineups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = d.homeLineup, a = d.awayLineup;
-    void open(LineupPlayer p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(athleteId: p.athleteId, name: p.name)));
+    void open(LineupPlayer p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(athleteId: p.athleteId, name: p.name, heatMap: p.heatMap)));
     final subsOn = {for (final e in d.events.where((e) => e.isSub)) e.playerId: e};
+  final yellowCards = {for (final e in d.events.where((e) => e.isYellow && e.playerId != null)) e.playerId!};
+  final redCards = {for (final e in d.events.where((e) => e.isRed && e.playerId != null)) e.playerId!};
+  Widget cardMarker(bool y, bool r) => Row(mainAxisSize: MainAxisSize.min, children: [
+        if (y) Container(width: 8, height: 12, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: const Color(0xFFFFC53D), borderRadius: BorderRadius.circular(1.5))),
+        if (r) Container(width: 8, height: 12, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: AppPalette.live, borderRadius: BorderRadius.circular(1.5))),
+      ]);
     Widget bench(String title, TeamLineup? l) => l == null
         ? const SizedBox()
         : SectionCard(
@@ -564,7 +645,7 @@ class _Lineups extends StatelessWidget {
                   subtitle: subsOn[p.memberId] != null
                       ? Text('On ${subsOn[p.memberId]!.timeDisplay} for ${d.playerName(subsOn[p.memberId]!.extraPlayers.firstOrNull)}', style: const TextStyle(color: AppPalette.accent))
                       : Text(p.position),
-                  trailing: p.rating != null ? RatingBadge(p.rating!, top: p.topRated) : null,
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [cardMarker(yellowCards.contains(p.memberId), redCards.contains(p.memberId)), if (p.rating != null) RatingBadge(p.rating!, top: p.topRated)]),
                 ),
             ],
           );
@@ -574,14 +655,14 @@ class _Lineups extends StatelessWidget {
       if (h != null && a != null && h.hasPositions && a.hasPositions)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: PitchView(home: h, away: a, homeName: d.game.home.name, awayName: d.game.away.name, subbedOff: {for (final e in d.events.where((e) => e.isSub)) ...e.extraPlayers}, onTap: open),
+          child: PitchView(home: h, away: a, homeName: d.game.home.name, awayName: d.game.away.name, subbedOff: {for (final e in d.events.where((e) => e.isSub)) ...e.extraPlayers}, yellowCards: yellowCards, redCards: redCards, onTap: open),
         )
       else
         for (final (n, l) in [(d.game.home.name, h), (d.game.away.name, a)])
           if (l != null)
             SectionCard(
               header: Padding(padding: const EdgeInsets.all(12), child: Text('$n  ${l.formation}', style: const TextStyle(fontWeight: FontWeight.w800))),
-              children: [for (final p in l.starters) ListTile(dense: true, onTap: () => open(p), title: Text('${p.number}  ${p.name}'), subtitle: Text(p.position), trailing: p.rating != null ? RatingBadge(p.rating!) : null)],
+              children: [for (final p in l.starters) ListTile(dense: true, onTap: () => open(p), leading: Logo.player(p.athleteId, p.name, size: 32), title: Text('${p.number}  ${p.name}'), subtitle: Text(p.position), trailing: Row(mainAxisSize: MainAxisSize.min, children: [cardMarker(yellowCards.contains(p.memberId), redCards.contains(p.memberId)), if (p.rating != null) RatingBadge(p.rating!)]))],
             ),
       bench('Substitutes – ${d.game.home.name}', h),
       bench('Substitutes – ${d.game.away.name}', a),
@@ -603,7 +684,7 @@ class _Ratings extends StatelessWidget {
       SectionCard(children: [
         for (final (p, team) in all)
           ListTile(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(athleteId: p.athleteId, name: p.name))),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlayerScreen(athleteId: p.athleteId, name: p.name, heatMap: p.heatMap))),
             leading: Logo.player(p.athleteId, p.name, size: 36),
             title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Row(children: [Logo.team(team, size: 14), const SizedBox(width: 6), Flexible(child: Text('${team.display} · ${p.position}', overflow: TextOverflow.ellipsis))]),
@@ -638,6 +719,31 @@ class _H2H extends StatelessWidget {
         Row(children: [n('$hw', g.home.display, AppPalette.accent), n('$dr', 'Draws', Colors.grey), n('$aw', g.away.display, const Color(0xFF6EA8FE))]),
       ]),
       SectionCard(children: [for (final x in games) MatchTile(x, showDate: true)]),
+    ]);
+  }
+}
+
+class _Commentary extends StatelessWidget {
+  final List<CommentaryMessage> messages;
+  const _Commentary(this.messages);
+  @override
+  Widget build(BuildContext context) {
+    return ListView(padding: const EdgeInsets.only(bottom: 24, top: 6), children: [
+      SectionCard(children: [
+        for (final m in messages)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 52, child: Text(m.minute, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+              const SizedBox(width: 8),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(m.text, style: const TextStyle(fontWeight: FontWeight.w500)),
+                if (m.typeName.isNotEmpty)
+                  Text(m.typeName, style: TextStyle(fontSize: 11, color: Theme.of(context).hintColor)),
+              ])),
+            ]),
+          ),
+      ]),
     ]);
   }
 }
