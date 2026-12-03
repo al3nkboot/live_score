@@ -117,11 +117,16 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
           child: SafeArea(
             bottom: false,
             child: Column(children: [
-              SizedBox(
+              // The header must survive a large system font scale: the wordmark is a
+              // logo, so it shrinks instead of pushing the actions off-screen.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: SizedBox(
                 height: 58,
                 child: Row(children: [
-                  const SizedBox(width: 16),
-                  const Wordmark(),
+                  const SizedBox(width: 14),
+                  const Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Wordmark())),
+                  const SizedBox(width: 8),
                   const Spacer(),
                   GestureDetector(
                     onTap: () => setState(() => _liveOnly = !_liveOnly),
@@ -137,10 +142,11 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
                       ]),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  IconButton(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined, size: 24)),
-                  IconButton(onPressed: () => showSearchPicker(context), icon: const Icon(Icons.search, size: 27)),
+                  const SizedBox(width: 4),
+                  IconButton(visualDensity: VisualDensity.compact, onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined, size: 23)),
+                  IconButton(visualDensity: VisualDensity.compact, onPressed: () => showSearchPicker(context), icon: const Icon(Icons.search, size: 26)),
                   PopupMenuButton<String>(
+                    padding: EdgeInsets.zero,
                     icon: const Icon(Icons.more_vert),
                     onSelected: (v) {
                       final st = AppScope.read(context);
@@ -155,6 +161,7 @@ class _MatchesScreenState extends State<MatchesScreen> with TickerProviderStateM
                     ],
                   ),
                 ]),
+                ),
               ),
               TabBar(
                 controller: _tabs,

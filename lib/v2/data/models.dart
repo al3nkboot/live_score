@@ -24,8 +24,28 @@ class Team {
         color: j['color'] as String?,
       );
   String get display => shortName.isNotEmpty && name.length > 16 ? shortName : name;
-  /// Compact name for tight rows.
-  String get compact => shortName.isNotEmpty && name.length > 13 ? shortName : name;
+  static const _prefixes = ['FC ', 'AFC ', 'CF ', 'AC ', 'SC ', 'RC ', 'CD ', 'CA '];
+  static const _suffixes = [' FC', ' AFC', ' CF', ' SC', ' AC', ' CD'];
+
+  /// Compact name for tight rows: drops a bare "FC"/"AFC" prefix or suffix before
+  /// falling back to the feed's short name, so a row shows "Barcelona" rather
+  /// than a truncated "FC Barcelo...".
+  String get compact {
+    var n = name;
+    for (final x in _prefixes) {
+      if (n.startsWith(x) && n.length - x.length >= 6) {
+        n = n.substring(x.length);
+        break;
+      }
+    }
+    for (final x in _suffixes) {
+      if (n.endsWith(x) && n.length - x.length >= 6) {
+        n = n.substring(0, n.length - x.length);
+        break;
+      }
+    }
+    return shortName.isNotEmpty && n.length > 12 ? shortName : n;
+  }
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'shortName': shortName, 'countryId': countryId, if (color != null) 'color': color};
 }
 

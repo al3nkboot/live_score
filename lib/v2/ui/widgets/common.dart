@@ -142,7 +142,7 @@ class MatchTile extends StatelessWidget {
     final s = Surfaces.of(context);
     final fg = Theme.of(context).colorScheme.onSurface;
     final g = game;
-    const nameStyle = TextStyle(fontSize: 15.5, height: 1.25);
+    const nameStyle = TextStyle(fontSize: 15, height: 1.2);
     final bell = store.wantsNotifs(g);
     final ended = g.isEnded || g.shortStatus == 'Ended';
 
@@ -167,13 +167,13 @@ class MatchTile extends StatelessWidget {
     if (g.isScheduled || !g.hasScore) {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
         if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
-        Text(hhmm(g.startTime), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: fg.withValues(alpha: .88), fontFeatures: tabular)),
+        Text(hhmm(g.startTime), maxLines: 1, softWrap: false, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: fg.withValues(alpha: .88), fontFeatures: tabular)),
       ]);
     } else {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
         if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
-        Text(g.scoreText,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: g.isLive ? AppPalette.accent : fg, fontFeatures: tabular)),
+        Text(g.scoreText, maxLines: 1, softWrap: false,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: g.isLive ? AppPalette.accent : fg, fontFeatures: tabular)),
       ]);
     }
 
@@ -181,32 +181,40 @@ class MatchTile extends StatelessWidget {
         ? Container(width: 7, height: 10, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(color: AppPalette.live, borderRadius: BorderRadius.circular(1.5)))
         : const SizedBox();
 
-    return InkWell(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gameId: g.id, initial: g))),
-      onLongPress: () => store.toggleMatch(g.id),
-      child: SizedBox(
-        height: 72,
-        child: Row(children: [
-          SizedBox(width: 46, child: Center(child: status())),
-          Expanded(child: Text(g.home.compact, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
-          red(g.redHome),
-          const SizedBox(width: 7),
-          Logo.team(g.home, size: 24),
-          SizedBox(width: 60, child: Center(child: center)),
-          Logo.team(g.away, size: 24),
-          const SizedBox(width: 7),
-          red(g.redAway),
-          Expanded(child: Text(g.away.compact, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
-          SizedBox(
-            width: 24,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (g.hasTv) Icon(Icons.live_tv_rounded, size: 14, color: s.secondary),
-              if (g.hasTv && bell) const SizedBox(height: 5),
-              if (bell) Icon(Icons.notifications_rounded, size: 13, color: s.secondary),
+    // Dense score row: the system font scale is capped so a large accessibility
+    // setting cannot squeeze the name columns until words break mid-word.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gameId: g.id, initial: g))),
+        onLongPress: () => store.toggleMatch(g.id),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 72),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              SizedBox(width: 34, child: Center(child: status())),
+              Expanded(child: Text(g.home.compact, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
+              red(g.redHome),
+              const SizedBox(width: 5),
+              Logo.team(g.home, size: 22),
+              SizedBox(width: 50, child: Center(child: center)),
+              Logo.team(g.away, size: 22),
+              const SizedBox(width: 5),
+              red(g.redAway),
+              Expanded(child: Text(g.away.compact, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
+              SizedBox(
+                width: 20,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (g.hasTv) Icon(Icons.live_tv_rounded, size: 13, color: s.secondary),
+                  if (g.hasTv && bell) const SizedBox(height: 4),
+                  if (bell) Icon(Icons.notifications_rounded, size: 12, color: s.secondary),
+                ]),
+              ),
+              const SizedBox(width: 2),
             ]),
           ),
-          const SizedBox(width: 4),
-        ]),
+        ),
       ),
     );
   }
@@ -234,7 +242,9 @@ class _LeagueCardState extends State<LeagueCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Material(
           color: s.cardHeader,
-          child: InkWell(
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: InkWell(
             onTap: widget.onTitleTap ?? () => setState(() => _open = !_open),
             child: SizedBox(
               height: 52,
@@ -242,13 +252,14 @@ class _LeagueCardState extends State<LeagueCard> {
                 const SizedBox(width: 16),
                 SizedBox(width: 20, height: 20, child: Center(child: widget.leading)),
                 const SizedBox(width: 14),
-                Expanded(child: Text(widget.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                Expanded(child: Text(widget.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
                 IconButton(
                   onPressed: () => setState(() => _open = !_open),
                   icon: AnimatedRotation(turns: _open ? 0 : .5, duration: const Duration(milliseconds: 180), child: const Icon(Icons.keyboard_arrow_up_rounded, size: 26)),
                 ),
                 const SizedBox(width: 4),
               ]),
+            ),
             ),
           ),
         ),
