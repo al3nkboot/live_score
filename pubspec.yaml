@@ -3,7 +3,7 @@ description: Live score app
 
 publish_to: "none"
 
-version: 2.3.0+15
+version: 2.4.0+16
 
 environment:
   sdk: ^3.7.2

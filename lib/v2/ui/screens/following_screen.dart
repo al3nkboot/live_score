@@ -136,7 +136,7 @@ class _TeamCard extends StatelessWidget {
             Text(team.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: fg, fontSize: 17, fontWeight: FontWeight.w700, height: 1.15)),
+                style: TextStyle(color: fg, fontSize: 18.5, fontWeight: FontWeight.w700, height: 1.15)),
             const Spacer(),
             if (g == null)
               Text('No upcoming match', style: TextStyle(color: fg.withValues(alpha: .75), fontSize: 12.5))

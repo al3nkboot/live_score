@@ -142,7 +142,7 @@ class MatchTile extends StatelessWidget {
     final s = Surfaces.of(context);
     final fg = Theme.of(context).colorScheme.onSurface;
     final g = game;
-    const nameStyle = TextStyle(fontSize: 14, height: 1.2);
+    const nameStyle = TextStyle(fontSize: 15.5, height: 1.25);
     final bell = store.wantsNotifs(g);
     final ended = g.isEnded || g.shortStatus == 'Ended';
 
@@ -152,14 +152,14 @@ class MatchTile extends StatelessWidget {
           Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppPalette.live, shape: BoxShape.circle)),
           const SizedBox(width: 3),
           Text(g.liveBadge,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppPalette.live, fontFeatures: tabular)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppPalette.live, fontFeatures: tabular)),
         ]);
       }
       if (!ended) return const SizedBox.shrink();
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(color: s.chip, borderRadius: BorderRadius.circular(11)),
-        child: Text('FT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: s.secondary, fontFeatures: tabular)),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(color: s.chip, borderRadius: BorderRadius.circular(4)),
+        child: Text('FT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: s.secondary, fontFeatures: tabular)),
       );
     }
 
@@ -167,13 +167,13 @@ class MatchTile extends StatelessWidget {
     if (g.isScheduled || !g.hasScore) {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
         if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
-        Text(hhmm(g.startTime), style: TextStyle(fontSize: 15, color: s.secondary, fontFeatures: tabular)),
+        Text(hhmm(g.startTime), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: fg.withValues(alpha: .88), fontFeatures: tabular)),
       ]);
     } else {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
         if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
         Text(g.scoreText,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: g.isLive ? AppPalette.accent : fg, fontFeatures: tabular)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: g.isLive ? AppPalette.accent : fg, fontFeatures: tabular)),
       ]);
     }
 
@@ -185,14 +185,14 @@ class MatchTile extends StatelessWidget {
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gameId: g.id, initial: g))),
       onLongPress: () => store.toggleMatch(g.id),
       child: SizedBox(
-        height: 68,
+        height: 72,
         child: Row(children: [
-          SizedBox(width: 52, child: Center(child: status())),
+          SizedBox(width: 46, child: Center(child: status())),
           Expanded(child: Text(g.home.compact, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
           red(g.redHome),
           const SizedBox(width: 7),
           Logo.team(g.home, size: 24),
-          SizedBox(width: 64, child: Center(child: center)),
+          SizedBox(width: 60, child: Center(child: center)),
           Logo.team(g.away, size: 24),
           const SizedBox(width: 7),
           red(g.redAway),
@@ -237,12 +237,12 @@ class _LeagueCardState extends State<LeagueCard> {
           child: InkWell(
             onTap: widget.onTitleTap ?? () => setState(() => _open = !_open),
             child: SizedBox(
-              height: 54,
+              height: 52,
               child: Row(children: [
                 const SizedBox(width: 16),
                 SizedBox(width: 20, height: 20, child: Center(child: widget.leading)),
                 const SizedBox(width: 14),
-                Expanded(child: Text(widget.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                Expanded(child: Text(widget.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                 IconButton(
                   onPressed: () => setState(() => _open = !_open),
                   icon: AnimatedRotation(turns: _open ? 0 : .5, duration: const Duration(milliseconds: 180), child: const Icon(Icons.keyboard_arrow_up_rounded, size: 26)),

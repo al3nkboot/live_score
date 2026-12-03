@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 import '../../notify/notifier.dart';
 import 'onboarding_screen.dart';
 
-const appVersion = '2.3.0';
+const appVersion = '2.4.0';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
@@ -152,15 +152,15 @@ class _Row extends StatelessWidget {
           Container(
             width: 42,
             height: 42,
-            decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, size: 23, color: color),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11)),
+            child: Icon(icon, size: 22, color: Colors.black),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg)),
+              Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: fg)),
               const SizedBox(height: 2),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: Surfaces.of(context).secondary, height: 1.25)),
+              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: Surfaces.of(context).secondary, height: 1.3)),
             ]),
           ),
           Icon(Icons.chevron_right_rounded, size: 20, color: Surfaces.of(context).outline),
