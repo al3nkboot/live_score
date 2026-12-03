@@ -59,3 +59,11 @@ app.*.map.json
 # Android build output
 android/build/
 test/golden/failures/
+
+# Release artefacts kept out of the tree
+*.apk
+*.aab
+SHA256SUMS
+
+# Kotlin session dir created by newer Gradle
+.kotlin/
