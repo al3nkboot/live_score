@@ -26,7 +26,7 @@ class Team {
   String get display => shortName.isNotEmpty && name.length > 16 ? shortName : name;
   /// Compact name for tight rows.
   String get compact => shortName.isNotEmpty && name.length > 13 ? shortName : name;
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'shortName': shortName, 'countryId': countryId};
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'shortName': shortName, 'countryId': countryId, if (color != null) 'color': color};
 }
 
 class League {

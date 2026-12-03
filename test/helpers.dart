@@ -25,6 +25,7 @@ ScoresApi fixtureApi() => ScoresApi(fetcher: (path, q) async {
           '/athletes/' => 'athlete.json',
           '/search/' => 'search.json',
           '/news/' => 'news.json',
+          '/competitions/' => 'competitions.json',
           _ => throw Exception('no fixture for $path'),
         };
       }

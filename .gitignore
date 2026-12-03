@@ -55,3 +55,7 @@ app.*.map.json
 **/android/key.properties
 *.env
 *.pem
+
+# Android build output
+android/build/
+test/golden/failures/

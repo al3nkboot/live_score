@@ -111,7 +111,26 @@ String shortDate(DateTime d) => '${_wd[d.weekday - 1]} ${d.day} ${_mon[d.month -
 String longDate(DateTime d) => '${_wd[d.weekday - 1]}, ${d.day} ${_mon[d.month - 1]}, ${d.year}, ${hhmm(d)}';
 String dayMonth(DateTime d) => '${d.day} ${_mon[d.month - 1]}';
 
-/// Match row in the reference layout: home name + logo | time/score | logo + away name.
+/// Colour of a followed team's card: the feed's own club colour when usable,
+/// otherwise a hue derived from the name. Dark colours are lifted so the white
+/// text on the card stays readable.
+Color teamTint(Team t) {
+  final raw = (t.color ?? '').replaceFirst('#', '');
+  final parsed = raw.length == 6 ? int.tryParse(raw, radix: 16) : null;
+  var c = parsed != null ? Color(0xFF000000 | parsed) : HSLColor.fromAHSL(1, (t.name.hashCode % 360).abs().toDouble(), .55, .34).toColor();
+  final h = HSLColor.fromColor(c);
+  if (h.lightness < .26) c = h.withLightness(.26).toColor();
+  return c;
+}
+
+Color onTeamTint(Color c) => ThemeData.estimateBrightnessForColor(c) == Brightness.dark ? Colors.white : Colors.black;
+
+/// "Sat, 5 Dec, 16:30" for the next-match line on a followed team card.
+String matchDayTime(DateTime d) => '${_wd[d.weekday - 1]}, ${d.day} ${_mon[d.month - 1]}, ${hhmm(d)}';
+
+/// Match row in the reference layout: status at the far left, then
+/// home name + logo | time/score | logo + away name, with the TV and bell marks
+/// in a narrow column on the right edge.
 class MatchTile extends StatelessWidget {
   final Game game;
   final bool showDate;
@@ -123,61 +142,70 @@ class MatchTile extends StatelessWidget {
     final s = Surfaces.of(context);
     final fg = Theme.of(context).colorScheme.onSurface;
     final g = game;
-    const nameStyle = TextStyle(fontSize: 14.5, fontWeight: FontWeight.w400, height: 1.2);
+    const nameStyle = TextStyle(fontSize: 14, height: 1.2);
+    final bell = store.wantsNotifs(g);
+    final ended = g.isEnded || g.shortStatus == 'Ended';
+
+    Widget status() {
+      if (g.isLive) {
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppPalette.live, shape: BoxShape.circle)),
+          const SizedBox(width: 3),
+          Text(g.liveBadge,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppPalette.live, fontFeatures: tabular)),
+        ]);
+      }
+      if (!ended) return const SizedBox.shrink();
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(color: s.chip, borderRadius: BorderRadius.circular(11)),
+        child: Text('FT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: s.secondary, fontFeatures: tabular)),
+      );
+    }
+
     Widget center;
     if (g.isScheduled || !g.hasScore) {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
-        if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11.5, color: s.secondary)),
-        Text(hhmm(g.startTime), style: TextStyle(fontSize: 14.5, color: s.secondary, fontFeatures: tabular)),
-        if (!g.isScheduled && g.shortStatus.isNotEmpty) Text(g.shortStatus, style: TextStyle(fontSize: 11, color: s.secondary)),
+        if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
+        Text(hhmm(g.startTime), style: TextStyle(fontSize: 15, color: s.secondary, fontFeatures: tabular)),
       ]);
     } else {
       center = Column(mainAxisSize: MainAxisSize.min, children: [
-        if (showDate && !g.isLive) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11.5, color: s.secondary)),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          decoration: g.isLive ? BoxDecoration(color: AppPalette.accent, borderRadius: BorderRadius.circular(6)) : null,
-          child: Text(g.scoreText,
-              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: g.isLive ? Colors.black : fg, fontFeatures: tabular)),
-        ),
-        const SizedBox(height: 2),
-        Text(g.isLive ? g.liveBadge : (g.shortStatus == 'Ended' ? 'FT' : g.shortStatus),
-            style: TextStyle(fontSize: 11.5, fontWeight: g.isLive ? FontWeight.w600 : FontWeight.w400, color: g.isLive ? AppPalette.accent : s.secondary, fontFeatures: tabular)),
+        if (showDate) Text(dayMonth(g.startTime), style: TextStyle(fontSize: 11, color: s.secondary)),
+        Text(g.scoreText,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: g.isLive ? AppPalette.accent : fg, fontFeatures: tabular)),
       ]);
     }
+
     Widget red(int? n) => (n ?? 0) > 0
         ? Container(width: 7, height: 10, margin: const EdgeInsets.symmetric(horizontal: 4), decoration: BoxDecoration(color: AppPalette.live, borderRadius: BorderRadius.circular(1.5)))
         : const SizedBox();
-    final bell = store.wantsNotifs(g);
+
     return InkWell(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchScreen(gameId: g.id, initial: g))),
       onLongPress: () => store.toggleMatch(g.id),
       child: SizedBox(
-        height: 72,
-        child: Stack(children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(children: [
-              Expanded(child: Text(g.home.compact, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
-              red(g.redHome),
-              const SizedBox(width: 8),
-              Logo.team(g.home, size: 24),
-              SizedBox(width: 68, child: Center(child: center)),
-              Logo.team(g.away, size: 24),
-              const SizedBox(width: 8),
-              red(g.redAway),
-              Expanded(child: Text(g.away.compact, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
+        height: 68,
+        child: Row(children: [
+          SizedBox(width: 52, child: Center(child: status())),
+          Expanded(child: Text(g.home.compact, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
+          red(g.redHome),
+          const SizedBox(width: 7),
+          Logo.team(g.home, size: 24),
+          SizedBox(width: 64, child: Center(child: center)),
+          Logo.team(g.away, size: 24),
+          const SizedBox(width: 7),
+          red(g.redAway),
+          Expanded(child: Text(g.away.compact, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)),
+          SizedBox(
+            width: 24,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (g.hasTv) Icon(Icons.live_tv_rounded, size: 14, color: s.secondary),
+              if (g.hasTv && bell) const SizedBox(height: 5),
+              if (bell) Icon(Icons.notifications_rounded, size: 13, color: s.secondary),
             ]),
           ),
-          if (g.hasTv || bell)
-            Positioned(
-              right: 10,
-              bottom: 6,
-              child: Row(children: [
-                if (g.hasTv) Icon(Icons.live_tv_rounded, size: 13, color: s.secondary),
-                if (bell) ...[const SizedBox(width: 4), Icon(Icons.notifications_rounded, size: 13, color: s.secondary)],
-              ]),
-            ),
+          const SizedBox(width: 4),
         ]),
       ),
     );

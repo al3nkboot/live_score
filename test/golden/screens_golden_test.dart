@@ -68,4 +68,24 @@ void main() {
   testWidgets('finished lineups', (t) async => shot(t, const MatchScreen(gameId: 4732688, initialTab: 2), 'finished_lineups'));
   testWidgets('team', (t) async => shot(t, const TeamScreen(team: Team(id: 225, name: 'AS Roma')), 'team'));
   testWidgets('news', (t) async => shot(t, const Scaffold(body: NewsScreen()), 'news'));
+
+  // The five tabs, at the same resolution, for design review (2026-12-03).
+  testWidgets('tab matches', (t) async => shot(t, const HomeShell(initial: 0), 'tab_matches'));
+  testWidgets('tab news', (t) async => shot(t, const HomeShell(initial: 1), 'tab_news'));
+  testWidgets('tab leagues', (t) async {
+    final comps = await ScoresApi.instance.popularLeagues();
+    for (final l in comps.take(3)) {
+      await store.toggleLeague(l);
+    }
+    await shot(t, const HomeShell(initial: 2), 'tab_leagues');
+  });
+  testWidgets('tab following', (t) async {
+    store.teams[225] = const Team(id: 225, name: 'AS Roma', color: '#8E1F2F');
+    await store.toggleTeam(const Team(id: 6604, name: 'Al Hilal', color: '#0B5FA5'));
+    await store.toggleTeam(const Team(id: 131, name: 'Real Madrid', color: '#1B3E8F'));
+    await store.toggleTeam(const Team(id: 7549, name: 'Al Nassr FC', color: '#F7C600'));
+    await store.toggleLeague(const League(id: 7, name: 'Arabian Gulf League', countryId: 162));
+    await shot(t, const HomeShell(initial: 3), 'tab_following');
+  });
+  testWidgets('tab more', (t) async => shot(t, const HomeShell(initial: 4), 'tab_more'));
 }

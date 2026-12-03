@@ -75,7 +75,7 @@ class FavoritesStore extends ChangeNotifier {
   bool isMatch(int id) => matches.contains(id);
 
   Future<void> toggleTeam(Team t) {
-    teams.containsKey(t.id) ? teams.remove(t.id) : teams[t.id] = Team(id: t.id, name: t.name, shortName: t.shortName, countryId: t.countryId);
+    teams.containsKey(t.id) ? teams.remove(t.id) : teams[t.id] = Team(id: t.id, name: t.name, shortName: t.shortName, countryId: t.countryId, color: t.color);
     return _save();
   }
 
