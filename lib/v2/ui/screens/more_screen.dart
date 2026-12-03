@@ -7,7 +7,7 @@ import '../../core/theme.dart';
 import '../../notify/notifier.dart';
 import 'onboarding_screen.dart';
 
-const appVersion = '2.4.0';
+const appVersion = '2.5.2';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
