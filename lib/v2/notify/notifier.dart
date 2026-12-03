@@ -79,7 +79,7 @@ class Notifier {
         games.addAll((await ScoresApi.instance.gamesOn(d)).games);
       } catch (_) {}
     }
-    final r = pollStep(snaps, games, store.wantsNotifs, store.notifTypes);
+    final r = pollStep(snaps, games, store.wantsNotifs, store.notifTypes, lang: store.dataLang);
     for (final a in r.alerts) {
       await _show(a);
     }
@@ -95,12 +95,12 @@ class Notifier {
 
   /// Pure core of [poll]: alerts to show and the snapshots to persist. Unit tested.
   static ({List<MatchAlert> alerts, List<GameSnapshot> next}) pollStep(
-      Map<int, GameSnapshot> snaps, Iterable<Game> games, bool Function(Game) wants, Iterable<String> types) {
+      Map<int, GameSnapshot> snaps, Iterable<Game> games, bool Function(Game) wants, Iterable<String> types, {String lang = 'en'}) {
     final mine = {for (final g in games.where(wants)) g.id: g};
     final alerts = <MatchAlert>[];
     final next = <GameSnapshot>[];
     for (final g in mine.values) {
-      alerts.addAll(diffGame(snaps[g.id], g).where((a) => types.contains(a.key)));
+      alerts.addAll(diffGame(snaps[g.id], g, lang: lang).where((a) => types.contains(a.key)));
       next.add(GameSnapshot.of(g));
     }
     return (alerts: alerts, next: next);

@@ -32,32 +32,34 @@ class MatchAlert {
 
 /// Compares the previous snapshot with the current game and returns alerts.
 /// No previous snapshot => no alerts (avoid spamming on first sight), except
-/// nothing. Pure function; unit tested.
-List<MatchAlert> diffGame(GameSnapshot? prev, Game now) {
+/// nothing. Pure function; unit tested. [lang] selects the text language;
+/// anything other than 'ar' means English.
+List<MatchAlert> diffGame(GameSnapshot? prev, Game now, {String lang = 'en'}) {
   if (prev == null) return const [];
+  final ar = lang == 'ar';
   final cur = GameSnapshot.of(now);
   final out = <MatchAlert>[];
   final h = now.home.name, a = now.away.name;
   final score = '$h ${cur.home} - ${cur.away} $a';
   if (prev.statusGroup == 2 && cur.statusGroup == 3) {
-    out.add(MatchAlert(AlertKind.kickoff, now, 'Kick-off', '$h vs $a has started'));
+    out.add(MatchAlert(AlertKind.kickoff, now, ar ? 'انطلاق المباراة' : 'Kick-off', ar ? 'بدأت مباراة $h ضد $a' : '$h vs $a has started'));
   }
   if (cur.home > prev.home) {
-    out.add(MatchAlert(AlertKind.goal, now, 'GOAL! $h', score));
+    out.add(MatchAlert(AlertKind.goal, now, ar ? 'هدف! $h' : 'GOAL! $h', score));
   }
   if (cur.away > prev.away) {
-    out.add(MatchAlert(AlertKind.goal, now, 'GOAL! $a', score));
+    out.add(MatchAlert(AlertKind.goal, now, ar ? 'هدف! $a' : 'GOAL! $a', score));
   }
   if (cur.home < prev.home || cur.away < prev.away) {
-    out.add(MatchAlert(AlertKind.goal, now, 'Goal disallowed', score));
+    out.add(MatchAlert(AlertKind.goal, now, ar ? 'هدف ملغى' : 'Goal disallowed', score));
   }
-  if (cur.redHome > prev.redHome) out.add(MatchAlert(AlertKind.red, now, 'Red card – $h', score));
-  if (cur.redAway > prev.redAway) out.add(MatchAlert(AlertKind.red, now, 'Red card – $a', score));
+  if (cur.redHome > prev.redHome) out.add(MatchAlert(AlertKind.red, now, ar ? 'بطاقة حمراء – $h' : 'Red card – $h', score));
+  if (cur.redAway > prev.redAway) out.add(MatchAlert(AlertKind.red, now, ar ? 'بطاقة حمراء – $a' : 'Red card – $a', score));
   if (prev.status != 'HT' && cur.status == 'HT') {
-    out.add(MatchAlert(AlertKind.halftime, now, 'Half-time', score));
+    out.add(MatchAlert(AlertKind.halftime, now, ar ? 'نهاية الشوط الأول' : 'Half-time', score));
   }
   if (prev.statusGroup == 3 && cur.statusGroup == 4) {
-    out.add(MatchAlert(AlertKind.fulltime, now, 'Full-time', score));
+    out.add(MatchAlert(AlertKind.fulltime, now, ar ? 'نهاية المباراة' : 'Full-time', score));
   }
   return out;
 }

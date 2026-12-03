@@ -38,4 +38,13 @@ void main() {
   });
 
   test('empty/absent snapshot storage', () => expect(Notifier.decodeSnapshots(null), isEmpty));
+
+  test('pollStep localizes alerts with the passed language', () {
+    final snaps = Notifier.decodeSnapshots('[{"i":1,"g":3,"s":"1st Half","h":0,"a":0}]');
+    final ar = Notifier.pollStep(snaps, [g(1, h: 1)], (_) => true, all, lang: 'ar');
+    expect(ar.alerts.single.title, 'هدف! Home');
+    expect(ar.alerts.single.body, 'Home 1 - 0 Away');
+    final en = Notifier.pollStep(snaps, [g(1, h: 1)], (_) => true, all);
+    expect(en.alerts.single.title, 'GOAL! Home');
+  });
 }
